@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 
 	_ "modernc.org/sqlite"
 )
@@ -95,7 +96,30 @@ func (s *Server) GetSumIncomesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) GetAllIncomesRecordsHandler(w http.ResponseWriter, r *http.Request) {
-	result, err := calculate.GetSumIncomes(s.db)
+	result, err := calculate.GetAllIncomesRecords(s.db)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Ошибка сервера:\n%s", err), http.StatusInternalServerError)
+		return
+	}
+
+	// Указываем, что будем отправлять в формате JSON
+	w.Header().Set("Content-Type", "application/json")
+	// Кодируем срез в json и отправляем
+	json.NewEncoder(w).Encode(result)
+}
+
+func (s *Server) GetAllAmountsRecordsHandler(w http.ResponseWriter, r *http.Request) {
+	raw_currency := r.URL.Query().Get("currency")
+	if raw_currency == "" {
+		http.Error(w, "missing id", http.StatusBadRequest)
+		return
+	}
+	currency, err := strconv.Atoi(raw_currency)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	result, err := calculate.GetAllAmountsRecords(s.db, currency)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Ошибка сервера:\n%s", err), http.StatusInternalServerError)
 		return
@@ -133,7 +157,8 @@ func main() {
 	http.HandleFunc("/api/8", server.GetTotalAmountInCurrenciesHandler)
 	http.HandleFunc("/api/9", server.GetLast3IncomesHandlerHandler)
 	http.HandleFunc("/api/10", server.GetSumIncomesHandler)
-	// http.HandleFunc("/api/11", server.GetAllIncomesRecordsHandler)
+	http.HandleFunc("/api/11", server.GetAllIncomesRecordsHandler)
+	http.HandleFunc("/api/13", server.GetAllAmountsRecordsHandler)
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8001"

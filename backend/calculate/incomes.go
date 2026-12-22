@@ -356,7 +356,7 @@ type IncomeRecord struct {
 	Amount int    `json:"amount"`
 }
 
-// Возвращает 3 последних дохода
+// Возвращает все доходы по периодам (месяцам)
 func GetAllIncomesRecords(db *sql.DB) ([]IncomeRecord, error) {
 	query := `	SELECT CASE SUBSTR(p.name, 6, 2)
 					WHEN '01' THEN 'Январь'
@@ -389,6 +389,85 @@ func GetAllIncomesRecords(db *sql.DB) ([]IncomeRecord, error) {
 	var result []IncomeRecord
 	for rows.Next() {
 		var el IncomeRecord
+		if err := rows.Scan(&el.Period, &el.Amount); err != nil {
+			return nil, fmt.Errorf("ошибка чтения строки %w", err)
+		}
+		result = append(result, el)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("ошибка при обходе результата: %w", err)
+	}
+	return result, nil
+}
+
+type PeriodAmount struct {
+	Period string  `json:"period"`
+	Amount float64 `json:"amount"`
+}
+
+// Возвращает все записи общих сумм на конец каждого периода
+func GetAllAmountsRecords(db *sql.DB, currency_id int) ([]PeriodAmount, error) {
+	var query string
+	if currency_id == 0 {
+		query = `	SELECT
+    				CASE SUBSTR(p.name, 6, 2)
+						WHEN '01' THEN 'Январь '
+						WHEN '02' THEN 'Февраль '
+						WHEN '03' THEN 'Март '
+						WHEN '04' THEN 'Апрель '
+						WHEN '05' THEN 'Май '
+						WHEN '06' THEN 'Июнь '
+						WHEN '07' THEN 'Июль '
+						WHEN '08' THEN 'Август '
+						WHEN '09' THEN 'Сентябрь '
+						WHEN '10' THEN 'Октябрь '
+						WHEN '11' THEN 'Ноябрь '
+						WHEN '12' THEN 'Декабрь '
+    				END || SUBSTR(p.name, 1, 4) AS period_label,
+    				SUM(mb.actual_sum * c.cource) AS total_sum_rub
+				FROM monthly_balances mb
+				JOIN period p ON p.id = mb.period_id
+				JOIN Currency c ON c.id = mb.currency_id
+				GROUP BY mb.period_id, p.name
+				ORDER BY
+					SUBSTR(p.name, 4, 4) ASC,
+					SUBSTR(p.name, 1, 2) ASC;
+`
+	} else {
+		query = `	SELECT CASE SUBSTR(p.name, 6, 2)
+						WHEN '01' THEN 'Январь '
+						WHEN '02' THEN 'Февраль '
+						WHEN '03' THEN 'Март '
+						WHEN '04' THEN 'Апрель '
+						WHEN '05' THEN 'Май '
+						WHEN '06' THEN 'Июнь '
+						WHEN '07' THEN 'Июль '
+						WHEN '08' THEN 'Август '
+						WHEN '09' THEN 'Сентябрь '
+						WHEN '10' THEN 'Октябрь '
+						WHEN '11' THEN 'Ноябрь '
+						WHEN '12' THEN 'Декабрь '
+    				END || SUBSTR(p.name, 1, 4) AS period_label,
+					SUM(mb.actual_sum) AS total_sum
+				FROM monthly_balances mb
+				JOIN period p ON p.id = mb.period_id
+				WHERE mb.currency_id = ?
+				GROUP BY mb.period_id, p.name
+				ORDER BY
+					SUBSTR(p.name, 4, 4) ASC,
+					SUBSTR(p.name, 1, 2) ASC;
+
+`
+	}
+
+	rows, err := db.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("ошибка выполнения запроса: %w", err)
+	}
+
+	var result []PeriodAmount
+	for rows.Next() {
+		var el PeriodAmount
 		if err := rows.Scan(&el.Period, &el.Amount); err != nil {
 			return nil, fmt.Errorf("ошибка чтения строки %w", err)
 		}
