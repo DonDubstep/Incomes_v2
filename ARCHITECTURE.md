@@ -6,31 +6,6 @@ Backend - Go. Забирает данные из бд и выдаёт фронт
 Frontend - React. Визуализирует данные на графиках и циферках
 SQLite - база
 
-# БД
-### period
-id | name
-
-### type_money
-id | name|
-1. Наличные
-2. Безналичные
-
-### Currency 
-id | abbr |name | cource
-1. Рубли
-2. Доллары
-3. Дирхамы
-...
-
-### monthly_balances 
-id | period_id | type_money_id | currency_id | actual_sum
-
-### Incomes 
-id  | amount | Description | type_money_id | date
-
-### Outcomes 
-id | amount | Description | date
-
 
 # Go функционал
 ### GET

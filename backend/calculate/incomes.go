@@ -79,7 +79,7 @@ func CreateTable(db *sql.DB) {
 			period_id INTEGER NOT NULL,
 			type_money_id INTEGER NOT NULL,
 			currency_id INTEGER NOT NULL,
-			actual_sum INTEGER,
+			actual_sum DOUBLE,
 			FOREIGN KEY (period_id) REFERENCES period(id),
 			FOREIGN KEY (type_money_id) REFERENCES type_money(id),
 			FOREIGN KEY (currency_id) REFERENCES currency(id)
@@ -87,7 +87,7 @@ func CreateTable(db *sql.DB) {
 
 		CREATE TABLE IF NOT EXISTS incomes (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			amount INTEGER NOT NULL,
+			amount DOUBLE NOT NULL,
 			description TEXT,
 			type_money_id INTEGER NOT NULL,
 			currency_id INTEGER NOT NULL,
@@ -99,7 +99,7 @@ func CreateTable(db *sql.DB) {
 		CREATE TABLE IF NOT EXISTS outcomes (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			period_id INTEGER NOT NULL,
-			amount INTEGER NOT NULL,
+			amount DOUBLE NOT NULL,
 			description TEXT,
 			date TEXT NOT NULL,
 			FOREIGN KEY (period_id) REFERENCES period(id)
